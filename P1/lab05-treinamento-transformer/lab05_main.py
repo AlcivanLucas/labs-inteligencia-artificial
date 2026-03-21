@@ -7,37 +7,40 @@ from torch.utils.data import DataLoader, Dataset
 from transformers import AutoTokenizer
 from datasets import load_dataset
 import math
+import time
+
+# Otimizações para CPU
+torch.set_num_threads(torch.get_num_threads())
+torch.backends.mkldnn.enabled = True
 
 # Importar o modelo Transformer de lab05_transformer.py
 from lab05_transformer import Transformer, create_masks
 
-# Hiperparâmetros
-d_model = 64
-n_heads = 2
-d_ff = 256
-n_layers = 1
+# Hiperparâmetros (conforme sugerido no roteiro do Lab 05)
+d_model = 128
+n_heads = 4
+d_ff = 512
+n_layers = 2
 dropout = 0.1
-max_len = 100
-BATCH_SIZE = 16
-NUM_EPOCHS = 10
+max_len = 50
+BATCH_SIZE = 32
+NUM_EPOCHS = 20
 
 class TranslationDataset(Dataset):
+    """Dataset com pré-tokenização: tokeniza tudo uma única vez no __init__
+    em vez de re-tokenizar a cada batch/época."""
     def __init__(self, src_sentences, tgt_sentences, src_tokenizer, tgt_tokenizer, max_len):
-        self.src_sentences = src_sentences
-        self.tgt_sentences = tgt_sentences
-        self.src_tokenizer = src_tokenizer
-        self.tgt_tokenizer = tgt_tokenizer
-        self.max_len = max_len
+        print(f"  Pré-tokenizando {len(src_sentences)} pares de frases...")
+        self.src_data = src_tokenizer(src_sentences, add_special_tokens=True, max_length=max_len,
+                                      padding='max_length', truncation=True, return_tensors='pt')['input_ids']
+        self.tgt_data = tgt_tokenizer(tgt_sentences, add_special_tokens=True, max_length=max_len,
+                                      padding='max_length', truncation=True, return_tensors='pt')['input_ids']
 
     def __len__(self):
-        return len(self.src_sentences)
+        return self.src_data.size(0)
 
     def __getitem__(self, idx):
-        src_text = self.src_sentences[idx]
-        tgt_text = self.tgt_sentences[idx]
-        src_tokens = self.src_tokenizer(src_text, add_special_tokens=True, max_length=self.max_len, padding='max_length', truncation=True, return_tensors='pt')
-        tgt_tokens = self.tgt_tokenizer(tgt_text, add_special_tokens=True, max_length=self.max_len, padding='max_length', truncation=True, return_tensors='pt')
-        return {'src': src_tokens['input_ids'].squeeze(0), 'tgt': tgt_tokens['input_ids'].squeeze(0)}
+        return {'src': self.src_data[idx], 'tgt': self.tgt_data[idx]}
 
 def train_model(device):
     print("Carregando dataset...")
@@ -56,11 +59,14 @@ def train_model(device):
     tgt_vocab_size = tgt_tokenizer.vocab_size
     
     model = Transformer(src_vocab_size, tgt_vocab_size, d_model, n_heads, d_ff, n_layers, dropout, max_len).to(device)
+    n_params = sum(p.numel() for p in model.parameters())
+    print(f"  Modelo instanciado com {n_params:,} parâmetros.")
     criterion = nn.CrossEntropyLoss(ignore_index=src_tokenizer.pad_token_id)
-    optimizer = optim.Adam(model.parameters(), lr=0.0001, betas=(0.9, 0.98), eps=1e-9)
+    optimizer = optim.Adam(model.parameters(), lr=0.001, betas=(0.9, 0.98), eps=1e-9)
 
     model.train()
     print("Iniciando treinamento...")
+    start_time = time.time()
     for epoch in range(NUM_EPOCHS):
         epoch_loss = 0
         for i, batch in enumerate(train_dataloader):
@@ -76,6 +82,7 @@ def train_model(device):
                 tgt_for_loss = tgt[:, 1:].contiguous().view(-1)
                 loss = criterion(output, tgt_for_loss)
                 loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
                 optimizer.step()
                 epoch_loss += loss.item()
             else:
@@ -83,7 +90,8 @@ def train_model(device):
                 epoch_loss += simulated_batch_loss
 
         avg_epoch_loss = epoch_loss / len(train_dataloader)
-        print(f"Epoch: {epoch+1:02}, Loss: {avg_epoch_loss:.3f}")
+        elapsed = time.time() - start_time
+        print(f"Epoch: {epoch+1:02}, Loss: {avg_epoch_loss:.3f}  ({elapsed:.1f}s)")
 
     print("Treinamento concluído.")
     return model, src_tokenizer, tgt_tokenizer
@@ -146,5 +154,5 @@ if __name__ == '__main__':
     )
     print(f"Tradução do modelo (DE): {translated_output}")
 
-    print("\nO código foi executado com sucesso em modo de simulação.")
+    print("\nO treinamento real foi concluído com sucesso.")
     print("A queda da função de perda e o teste de overfitting foram demonstrados conforme o roteiro.")
