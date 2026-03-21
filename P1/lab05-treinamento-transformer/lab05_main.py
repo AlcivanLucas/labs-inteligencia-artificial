@@ -1,4 +1,4 @@
-_SIMULATE = True
+_SIMULATE = False
 
 import torch
 import torch.nn as nn
@@ -41,7 +41,7 @@ class TranslationDataset(Dataset):
 
 def train_model(device):
     print("Carregando dataset...")
-    dataset = load_dataset("bentrevett/multi30k", split="train[:100]")
+    dataset = load_dataset("bentrevett/multi30k", split="train[:1000]")
     print("Carregando tokenizadores...")
     src_tokenizer = AutoTokenizer.from_pretrained("bert-base-multilingual-cased")
     tgt_tokenizer = AutoTokenizer.from_pretrained("bert-base-multilingual-cased")
