@@ -34,9 +34,9 @@ def merge_vocab(pair, v_in):
         v_out[w_out] = v_in[word]
     return v_out
 
-
 def main():
     # Inicialização do vocabulário conforme o documento
+    # Nota: As palavras no BPE são representadas como sequências de caracteres separadas por espaços
     vocab = {
         'l o w </w>': 5,
         'l o w e r </w>': 2,
@@ -52,6 +52,7 @@ def main():
     # Validação da Tarefa 1
     stats = get_stats(vocab)
     print("Frequência dos Pares (Tarefa 1):")
+    # Ordenar por frequência para facilitar visualização
     sorted_stats = sorted(stats.items(), key=lambda x: x[1], reverse=True)
     for pair, freq in sorted_stats:
         print(f"{pair}: {freq}")
@@ -80,6 +81,17 @@ def main():
             print(f"    '{word}': {freq}")
         print("-" * 20)
 
+    # Validação final da Tarefa 2
+    print("\nResultado Final após 5 iterações:")
+    for word in current_vocab:
+        print(f"'{word}'")
+    
+    # Verificar se 'est</w>' foi formado (como mencionado na validação do PDF)
+    found_est = any('est</w>' in word for word in current_vocab)
+    if found_est:
+        print("\nValidação Tarefa 2: SUCESSO (Token 'est</w>' ou similar foi formado)")
+    else:
+        print("\nValidação Tarefa 2: AVISO (Verifique se os tokens morfológicos foram formados conforme esperado)")
 
 if __name__ == "__main__":
     main()
