@@ -13,6 +13,27 @@ def get_stats(vocab):
             pairs[symbols[i], symbols[i+1]] += frequency
     return pairs
 
+def merge_vocab(pair, v_in):
+    """
+    Tarefa 2: O Loop de Fusão
+    Substitui todas as ocorrências do par isolado pela versão unificada.
+    """
+    v_out = {}
+    # Escapa caracteres especiais como '/' em </w>
+    bigram = re.escape(' '.join(pair))
+    # Substitui o par (ex: 'e s') pela versão unificada (ex: 'es')
+    # Usamos lookbehind e lookahead para garantir que estamos pegando o par isolado
+    # mas o BPE trabalha com espaços entre os símbolos, então uma substituição simples
+    # de string pode ser suficiente se tivermos cuidado com os espaços.
+    
+    p = re.compile(r'(?<!\S)' + bigram + r'(?!\S)')
+    replacement = ''.join(pair)
+    
+    for word in v_in:
+        w_out = p.sub(replacement, word)
+        v_out[w_out] = v_in[word]
+    return v_out
+
 
 def main():
     # Inicialização do vocabulário conforme o documento
@@ -39,6 +60,25 @@ def main():
         print("\nValidação Tarefa 1: SUCESSO (Par ('e', 's') tem contagem 9)")
     else:
         print(f"\nValidação Tarefa 1: FALHA (Par ('e', 's') tem contagem {stats.get(('e', 's'), 0)}, esperado 9)")
+    
+    print("-" * 30)
+
+    # Tarefa 2: Loop de Treinamento (5 iterações)
+    num_merges = 5
+    current_vocab = vocab.copy()
+    for i in range(num_merges):
+        stats = get_stats(current_vocab)
+        if not stats:
+            print("Não há mais pares para fundir.")
+            break
+        best = max(stats, key=stats.get)
+        current_vocab = merge_vocab(best, current_vocab)
+        print(f"Iteração {i + 1}:")
+        print(f"  Par mais frequente fundido: {best} (frequência {stats[best]})")
+        print(f"  Estado do vocabulário:")
+        for word, freq in current_vocab.items():
+            print(f"    '{word}': {freq}")
+        print("-" * 20)
 
 
 if __name__ == "__main__":
