@@ -1,0 +1,117 @@
+[
+  {
+    "id": 1,
+    "titulo": "Enxaqueca",
+    "texto": "A enxaqueca (migrânea) é uma cefaleia primária caracterizada por dor pulsátil ou latejante, geralmente unilateral, de intensidade moderada a grave. Os ataques cursam com fotofobia, fonofobia e náuseas, com duração de 4 a 72 horas sem tratamento. A fisiopatologia envolve ativação do sistema trigeminovascular com liberação de CGRP e disseminação cortical da depressão."
+  },
+  {
+    "id": 2,
+    "titulo": "Fotofobia",
+    "texto": "A fotofobia, ou hipersensibilidade à luz, resulta da ativação de células ganglionares retinianas intrínsecamente fotossensíveis (ipRGCs) que projetam para o núcleo habenular e o córtex visual. É sintoma cardinal de enxaqueca, meningite bacteriana, uveíte anterior e concussão cerebral. Na crise migranosa, mediadores como CGRP amplificam a sinalização nociceptiva trigeminal."
+  },
+  {
+    "id": 3,
+    "titulo": "Cefaleia Tensional",
+    "texto": "A cefaleia do tipo tensional é a cefaleia primária mais prevalente, manifestando-se como pressão bilateral em faixa (capacete), de intensidade leve a moderada, sem agravamento pela atividade física rotineira. Diferentemente da migrânea, não apresenta fotofobia ou fonofobia significativas. O manejo agudo inclui analgésicos simples; a profilaxia usa amitriptilina."
+  },
+  {
+    "id": 4,
+    "titulo": "Pneumonia Bacteriana",
+    "texto": "A pneumonia bacteriana adquirida na comunidade é causada predominantemente por Streptococcus pneumoniae, Haemophilus influenzae e Mycoplasma pneumoniae. Manifesta-se por febre alta, calafrios, tosse produtiva com expectoração purulenta, dispneia e dor pleurítica. A radiografia de tórax evidencia consolidação alveolar lobar ou segmentar."
+  },
+  {
+    "id": 5,
+    "titulo": "Insuficiência Cardíaca Congestiva",
+    "texto": "A insuficiência cardíaca congestiva (ICC) resulta da incapacidade do miocárdio em manter débito cardíaco adequado às demandas metabólicas teciduais. Clinicamente manifesta-se por dispneia paroxística noturna, ortopneia, edema periférico de padrão gravitacional e crepitações bibasais. A fração de ejeção do ventrículo esquerdo (FEVE) é o principal parâmetro classificatório."
+  },
+  {
+    "id": 6,
+    "titulo": "Infarto Agudo do Miocárdio",
+    "texto": "O infarto agudo do miocárdio (IAM) é a necrose isquêmica miocárdica por oclusão trombótica de artéria coronária. Clinicamente: dor precordial opressiva irradiada para membro superior esquerdo, mandíbula ou dorso, associada a diaforese, náuseas e dispneia. O eletrocardiograma pode revelar supradesnivelamento de ST (IAMCSST) ou alterações inespecíficas (IAMSSST)."
+  },
+  {
+    "id": 7,
+    "titulo": "Diabetes Mellitus Tipo 2",
+    "texto": "O diabetes mellitus tipo 2 (DM2) é doença metabólica crônica por resistência insulínica progressiva e disfunção das células β pancreáticas, resultando em hiperglicemia crônica. Critérios diagnósticos: glicemia de jejum ≥126 mg/dL, HbA1c ≥6,5% ou glicemia pós-prandial de 2h ≥200 mg/dL. Complicações microvasculares incluem retinopatia, nefropatia e neuropatia diabética."
+  },
+  {
+    "id": 8,
+    "titulo": "Hipertensão Arterial Sistêmica",
+    "texto": "A hipertensão arterial sistêmica (HAS) é definida como PAS persistentemente ≥140 mmHg e/ou PAD ≥90 mmHg, sendo o principal fator de risco modificável para DCV, AVC e DRC. O tratamento combina modificações no estilo de vida (dieta DASH, atividade física, restrição de sódio) e farmacoterapia com IECA, BRA, bloqueadores de canal de cálcio ou tiazídicos."
+  },
+  {
+    "id": 9,
+    "titulo": "Asma Brônquica",
+    "texto": "A asma brônquica é doença inflamatória crônica das vias aéreas com hiper-responsividade brônquica e obstrução reversível ao fluxo aéreo. Manifesta-se por dispneia, sibilância expiratória, opressão torácica e tosse noturna/matinal. A espirometria demonstra padrão obstrutivo com reversibilidade ≥12% e 200 mL após broncodilatador inalatório."
+  },
+  {
+    "id": 10,
+    "titulo": "Doença Pulmonar Obstrutiva Crônica",
+    "texto": "A DPOC é doença respiratória prevenível, caracterizada por limitação persistente e progressiva ao fluxo aéreo. O diagnóstico espirométrico requer VEF1/CVF pós-broncodilatador <0,70. Classificação GOLD I–IV baseia-se no VEF1 percentual do previsto. O tabagismo é o principal fator de risco; a cessação tabágica é a intervenção de maior impacto na progressão da doença."
+  },
+  {
+    "id": 11,
+    "titulo": "Apendicite Aguda",
+    "texto": "A apendicite aguda é a inflamação do apêndice vermiforme por obstrução do lúmen apendicular, causa mais comum de abdômen agudo cirúrgico. Manifesta-se por dor periumbilical migratória para fossa ilíaca direita (ponto de McBurney), anorexia, febre baixa e leucocitose com desvio à esquerda. O diagnóstico é clínico-laboratorial; a tomografia confirma casos duvidosos."
+  },
+  {
+    "id": 12,
+    "titulo": "Úlcera Péptica",
+    "texto": "A úlcera péptica resulta do desequilíbrio entre fatores agressivos (HCl, pepsina, H. pylori, AINEs) e mecanismos protetores da mucosa gastroduodenal. Manifesta-se por epigastralgia em queimação com padrão relacionado à alimentação. A erradicação de H. pylori (esquema tríplice: IBP + claritromicina + amoxicilina por 14 dias) é a abordagem de cura definitiva."
+  },
+  {
+    "id": 13,
+    "titulo": "Gastroenterite Aguda",
+    "texto": "A gastroenterite aguda infecciosa caracteriza-se por três ou mais evacuações amolecidas em 24 horas, acompanhadas de náuseas, vômitos, cólicas abdominais e febre. Etiologias frequentes: rotavírus, norovírus, E. coli enteropatogênica, Salmonella spp. e Campylobacter jejuni. O tratamento é predominantemente de suporte com reidratação oral ou venosa."
+  },
+  {
+    "id": 14,
+    "titulo": "Artrite Reumatoide",
+    "texto": "A artrite reumatoide (AR) é doença inflamatória sistêmica autoimune com sinovite erosiva e simétrica de articulações periféricas. A fisiopatologia envolve ativação linfocitária Th17/Th1, produção de autoanticorpos (FR, anti-CCP) e hiperprodução de TNF-α, IL-1 e IL-6. O tratamento escalonado usa MTX como âncora, com biológicos anti-TNF em casos refratários."
+  },
+  {
+    "id": 15,
+    "titulo": "Osteoporose",
+    "texto": "A osteoporose é doença metabólica óssea caracterizada por redução da DMO e deterioração da microarquitetura trabecular, aumentando o risco de fraturas por fragilidade. O diagnóstico densitométrico baseia-se em escore T ≤−2,5 DP (OMS). O tratamento farmacológico inclui bisfosfonatos, denosumabe e, em casos graves, teriparatida (PTH recombinante)."
+  },
+  {
+    "id": 16,
+    "titulo": "Acidente Vascular Cerebral Isquêmico",
+    "texto": "O AVCi resulta da interrupção do fluxo sanguíneo cerebral por oclusão trombótica ou embólica, causando déficits neurológicos focais de início súbito: hemiplegia, afasia, hemianopsia ou ataxia. A trombólise com rt-PA é indicada em até 4,5 horas do início dos sintomas (sem contraindicações). A trombectomia mecânica estende a janela terapêutica para 24 horas em casos selecionados."
+  },
+  {
+    "id": 17,
+    "titulo": "Epilepsia",
+    "texto": "A epilepsia é desordem neurológica crônica por predisposição persistente a crises epilépticas, decorrente de atividade neuronal excessiva e hipersincronizada. O diagnóstico requer ≥2 crises não provocadas com intervalo >24 horas, ou 1 crise com alto risco de recorrência (lesão estrutural, EEG epileptiforme). O tratamento farmacológico é individualizado por tipo de crise e síndrome."
+  },
+  {
+    "id": 18,
+    "titulo": "Transtorno Depressivo Maior",
+    "texto": "O transtorno depressivo maior (TDM) é caracterizado por humor deprimido persistente e/ou anedonia por ≥2 semanas, com critérios adicionais: alterações psicomotoras, fadiga, hipossonia ou hipersonia, dificuldade de concentração, sentimentos de desvalia e ideação suicida. O tratamento combina psicoterapia cognitivo-comportamental e antidepressivos ISRS ou IRSN."
+  },
+  {
+    "id": 19,
+    "titulo": "Transtorno de Ansiedade Generalizada",
+    "texto": "O TAG é caracterizado por preocupação excessiva e incontrolável com múltiplos domínios, persistindo por ≥6 meses. Sintomas associados: tensão muscular, irritabilidade, dificuldade de concentração, perturbação do sono e fadiga. O tratamento de primeira linha combina psicoterapia cognitivo-comportamental com ISRS (sertralina, escitalopram) ou venlafaxina."
+  },
+  {
+    "id": 20,
+    "titulo": "Anemia Ferropriva",
+    "texto": "A anemia ferropriva é a deficiência nutricional mais prevalente mundialmente, resultante da depleção dos estoques de ferro com comprometimento da eritropoiese. Laboratorialmente: Hb < valor de referência, microcitose (VCM <80 fL), hipocromia (HCM <27 pg), ferritina sérica baixa e CTLF elevada. A suplementação oral com sulfato ferroso corrige a deficiência em 3–6 meses."
+  },
+  {
+    "id": 21,
+    "titulo": "Hipotireoidismo",
+    "texto": "O hipotireoidismo primário resulta da produção insuficiente de T4 e T3 pelo parênquima tireoidiano, com TSH sérico elevado como marcador compensatório. Manifesta-se por fadiga, ganho ponderal, intolerância ao frio, bradicardia, pele seca e mixedema. A tireoidite de Hashimoto (autoimune) é a etiologia mais comum; o tratamento é levotiroxina sódica oral."
+  },
+  {
+    "id": 22,
+    "titulo": "Dengue",
+    "texto": "A dengue é arbovirose causada pelo vírus dengue (DENV 1–4), transmitida pelo Aedes aegypti. A fase febril aguda cursa com febre alta súbita, cefaleia retroorbitária, mialgia, artralgia e exantema maculopapular. Sinais de alarme (dor abdominal intensa, vômitos persistentes, sangramento de mucosas, queda da pressão) indicam risco de dengue grave com choque e/ou hemorragia."
+  },
+  {
+    "id": 23,
+    "titulo": "Tuberculose Pulmonar",
+    "texto": "A tuberculose pulmonar é causada pelo Mycobacterium tuberculosis e transmitida por aerossóis. Manifesta-se por tosse persistente (>3 semanas), hemoptise, febre vespertina, sudorese noturna e emagrecimento (síndrome B). O diagnóstico é confirmado por baciloscopia, cultura do escarro ou teste molecular GeneXpert MTB/RIF. O esquema RHZE (6 meses) é o tratamento padrão."
+  }
+]
