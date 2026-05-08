@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Build / scripts de geração
+_build_project.py
+
+# API Keys
+*.key
+secrets.json
+
+# Índice FAISS salvo em disco
+*.index
+faiss_index/
