@@ -38,18 +38,18 @@ CROSS_ENCODER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"  # multilingu
 
 CORPUS_PATH = Path(__file__).parent / "corpus_medico.json"
 
-# Few-shot no user message: mostra o padrão exato ao TinyLlama antes de pedir a geração.
-# O modelo deve completar após "Trecho do manual:" — approach mais eficaz para modelos 1B.
-HYDE_FEW_SHOT_TEMPLATE = """\
-Veja o exemplo e replique o padrão para a nova queixa.
-
-EXEMPLO:
-Queixa: "dor no peito ao fazer esforço"
-Trecho do manual: A angina pectoris estável caracteriza-se por desconforto precordial opressivo, desencadeado pelo esforço físico e aliviado com repouso ou nitrato sublingual. Resulta de isquemia miocárdica transitória por estenose coronariana aterosclerótica ≥70%. O diagnóstico é confirmado por teste ergométrico e cinecoronariografia.
-
-NOVA QUEIXA:
-Queixa: "{query}"
-Trecho do manual:"""
+# Prompt de completion puro (sem chat template).
+# TinyLlama em modo completion só precisa continuar o padrão "Diagnóstico:" —
+# muito mais confiável que chat template para modelos 1B.
+HYDE_COMPLETION_TEMPLATE = (
+    "Manual Médico Clínico\n\n"
+    "Queixa: dor no peito ao fazer esforço\n"
+    "Diagnóstico: A angina pectoris estável manifesta-se como desconforto precordial opressivo "
+    "desencadeado por esforço físico e aliviado com repouso ou nitrato sublingual. "
+    "Resulta de isquemia miocárdica transitória por estenose coronariana aterosclerótica.\n\n"
+    "Queixa: {query}\n"
+    "Diagnóstico:"
+)
 
 
 # ── Corpus ────────────────────────────────────────────────────────────────────
@@ -123,27 +123,27 @@ def gerar_documento_hipotetico(
     pipe: hf_pipeline,
 ) -> str:
     """
-    HyDE via TinyLlama 1.1B com prompt few-shot.
-    O few-shot no user message ancora o modelo no padrão esperado antes de gerar.
+    HyDE via TinyLlama 1.1B em modo de completion puro (sem chat template).
+
+    Chat template em modelos 1B causa confusão: o modelo "responde" ao usuário
+    em vez de completar o padrão. Completion puro é muito mais estável:
+    o modelo apenas continua o texto após 'Diagnóstico:'.
     """
-    messages = [
-        {"role": "system", "content": "Você é um redator de manuais médicos clínicos."},
-        {"role": "user",   "content": HYDE_FEW_SHOT_TEMPLATE.format(query=query_coloquial)},
-    ]
-    prompt = tokenizer.apply_chat_template(
-        messages, tokenize=False, add_generation_prompt=True
-    )
+    prompt = HYDE_COMPLETION_TEMPLATE.format(query=query_coloquial)
     saida = pipe(
         prompt,
-        max_new_tokens=150,   # mais curto = menos desvio do tema
-        temperature=0.4,      # menos criativo = mais técnico e focado
+        max_new_tokens=80,    # curto o suficiente para manter foco
+        temperature=0.3,      # baixo para geração mais determinística
         do_sample=True,
         return_full_text=False,
         pad_token_id=tokenizer.eos_token_id,
     )
     texto = saida[0]["generated_text"].strip()
-    # Corta na primeira linha em branco para evitar continuações longas
-    return texto.split("\n\n")[0].strip()
+    # Extrai apenas a primeira sentença completa (até o primeiro ponto final)
+    primeira_sentenca = texto.split(".")[0].strip()
+    if len(primeira_sentenca) > 30:
+        return primeira_sentenca + "."
+    return texto.split("\n")[0].strip()
 
 
 # ── Retrieval ─────────────────────────────────────────────────────────────────
