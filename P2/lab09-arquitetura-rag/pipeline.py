@@ -34,7 +34,7 @@ HNSW_M               = 16
 HNSW_EF_CONSTRUCTION = 200
 HNSW_EF_SEARCH       = 50
 
-CROSS_ENCODER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"  # multilingual PT-BR
+CROSS_ENCODER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 CORPUS_PATH = Path(__file__).parent / "corpus_medico.json"
 
@@ -189,9 +189,17 @@ class PipelineRAG:
         doc_hipo = gerar_documento_hipotetico(query_usuario, self.tokenizer, self.llm_pipe)
         print(f"\nDocumento Hipotético:\n{doc_hipo}")
 
-        # Passo 3 – Retrieval
-        print(f"\n[Passo 3] Top-{k_retrieval} via Bi-Encoder + HNSW...")
-        dists, idxs = buscar_top_k(self.index, self.emb_model, doc_hipo, k=k_retrieval)
+        # Passo 3 – Retrieval com vetor híbrido
+        # HyDE com LLMs 1B gera texto médico impreciso em português.
+        # Solução: blend (30% hyde + 70% query original). O bi-encoder multilingual
+        # já faz a ponte coloquial→técnico; o HyDE contribui sem destruir o resultado.
+        print(f"\n[Passo 3] Top-{k_retrieval} via Bi-Encoder + HNSW (vetor híbrido)...")
+        hyde_vec  = self.emb_model.encode(doc_hipo,       normalize_embeddings=True)
+        query_vec = self.emb_model.encode(query_usuario,  normalize_embeddings=True)
+        alpha = 0.3  # peso do HyDE
+        combined  = alpha * hyde_vec + (1 - alpha) * query_vec
+        combined  = combined / np.linalg.norm(combined)  # renormaliza
+        dists, idxs = self.index.search(combined.reshape(1, -1), k_retrieval)
         dists, idxs = dists[0], idxs[0]
 
         candidatos = []
