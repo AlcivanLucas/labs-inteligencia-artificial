@@ -1,203 +1,208 @@
 """
 LAB09 – Pipeline RAG Avançado: HNSW + HyDE + Cross-Encoder
-Versão standalone (execução local ou Google Colab via !python pipeline.py)
+100% local — sem API Key (TinyLlama 1.1B + SentenceTransformers)
+
+Execução:
+    python pipeline.py
+    # ou no Colab: !python pipeline.py
 
 Dependências:
-    pip install openai faiss-cpu sentence-transformers numpy tqdm
+    pip install faiss-cpu sentence-transformers transformers accelerate torch numpy tqdm
 """
 
 from __future__ import annotations
 
 import json
-import os
-import sys
 from pathlib import Path
 
 import numpy as np
 import faiss
-from openai import OpenAI
-from sentence_transformers import CrossEncoder
+import torch
+from sentence_transformers import SentenceTransformer, CrossEncoder
+from transformers import AutoTokenizer, AutoModelForCausalLM, pipeline as hf_pipeline
 from tqdm import tqdm
 
 
 # ── Configuração ──────────────────────────────────────────────────────────────
 
-EMBEDDING_MODEL = "text-embedding-3-small"
-EMBEDDING_DIM   = 1536
-LLM_MODEL       = "gpt-4o-mini"
+EMB_MODEL_ID  = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+EMBEDDING_DIM = 384
+
+LLM_MODEL_ID  = "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
 
 HNSW_M               = 16
 HNSW_EF_CONSTRUCTION = 200
 HNSW_EF_SEARCH       = 50
 
-CROSS_ENCODER_MODEL  = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+CROSS_ENCODER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 CORPUS_PATH = Path(__file__).parent / "corpus_medico.json"
-
-
-# ── Carregamento do corpus ────────────────────────────────────────────────────
-
-def carregar_corpus(path: Path = CORPUS_PATH) -> tuple[list[str], list[str]]:
-    with open(path, encoding="utf-8") as f:
-        dados = json.load(f)
-    titulos   = [d["titulo"] for d in dados]
-    fragmentos = [d["texto"]  for d in dados]
-    return titulos, fragmentos
-
-
-# ── Embeddings ────────────────────────────────────────────────────────────────
-
-def get_embedding(client: OpenAI, texto: str) -> np.ndarray:
-    resp = client.embeddings.create(input=texto, model=EMBEDDING_MODEL)
-    return np.array(resp.data[0].embedding, dtype=np.float32)
-
-
-def gerar_embeddings_corpus(client: OpenAI, fragmentos: list[str]) -> np.ndarray:
-    print(f"Gerando embeddings ({len(fragmentos)} fragmentos)...")
-    vecs = [get_embedding(client, f) for f in tqdm(fragmentos, desc="Embedding")]
-    return np.array(vecs, dtype=np.float32)
-
-
-# ── Índice HNSW ───────────────────────────────────────────────────────────────
-
-def construir_indice_hnsw(embeddings: np.ndarray) -> faiss.IndexHNSWFlat:
-    """
-    Constrói um índice HNSW com FAISS.
-
-    Hiperparâmetros (ver README para análise completa):
-      M               – conexões por nó (afeta RAM e recall)
-      ef_construction – beam width na construção (afeta qualidade do grafo)
-      ef_search       – beam width na busca (afeta recall × velocidade)
-    """
-    index = faiss.IndexHNSWFlat(EMBEDDING_DIM, HNSW_M)
-    index.hnsw.efConstruction = HNSW_EF_CONSTRUCTION
-    index.hnsw.efSearch       = HNSW_EF_SEARCH
-    index.add(embeddings)
-    print(f"✓ Índice HNSW: {index.ntotal} vetores | M={HNSW_M} | ef_c={HNSW_EF_CONSTRUCTION}")
-    return index
-
-
-# ── HyDE – Hypothetical Document Embedding ───────────────────────────────────
 
 SYSTEM_HYDE = (
     "Você é um médico especialista redator de manuais clínicos. "
     "Gere um trecho técnico de manual médico (3–4 frases) que responderia "
-    "à queixa do paciente. Use terminologia clínica precisa e jargão médico."
+    "à queixa do paciente. Use terminologia clínica precisa e jargão médico. "
+    "Responda APENAS com o trecho do manual, sem explicações adicionais."
 )
 
 
-def gerar_documento_hipotetico(client: OpenAI, query_coloquial: str) -> str:
-    """
-    HyDE: transforma query coloquial em documento hipotético técnico.
-    O LLM 'alucina' um trecho de manual que responderia à query.
-    Esse documento falso serve como âncora vetorial no espaço dos manuais.
-    """
-    resp = client.chat.completions.create(
-        model=LLM_MODEL,
-        messages=[
-            {"role": "system", "content": SYSTEM_HYDE},
-            {"role": "user",   "content": f'Queixa do paciente: "{query_coloquial}"'},
-        ],
-        temperature=0.7,
-        max_tokens=300,
+# ── Corpus ────────────────────────────────────────────────────────────────────
+
+def carregar_corpus(path: Path = CORPUS_PATH) -> tuple[list[str], list[str]]:
+    with open(path, encoding="utf-8") as f:
+        dados = json.load(f)
+    return [d["titulo"] for d in dados], [d["texto"] for d in dados]
+
+
+# ── Modelos ───────────────────────────────────────────────────────────────────
+
+def carregar_modelos(device: str):
+    print(f"Dispositivo: {device.upper()}")
+
+    print(f"\nCarregando embedding model: {EMB_MODEL_ID} ...")
+    emb_model = SentenceTransformer(EMB_MODEL_ID, device=device)
+    print("✓ Embedding model pronto")
+
+    print(f"\nCarregando LLM: {LLM_MODEL_ID} ...")
+    print("  (download ~2.2 GB na primeira execução)")
+    tokenizer = AutoTokenizer.from_pretrained(LLM_MODEL_ID)
+    model = AutoModelForCausalLM.from_pretrained(
+        LLM_MODEL_ID,
+        torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+        device_map="auto",
     )
-    return resp.choices[0].message.content.strip()
+    pipe = hf_pipeline(
+        "text-generation",
+        model=model,
+        tokenizer=tokenizer,
+        device_map="auto",
+    )
+    print("✓ LLM pronto")
+
+    print("\nCarregando Cross-Encoder ...")
+    ce = CrossEncoder(CROSS_ENCODER_MODEL)
+    print("✓ Cross-Encoder pronto\n")
+
+    return emb_model, tokenizer, pipe, ce
 
 
-# ── Retrieval (Bi-Encoder + HNSW) ────────────────────────────────────────────
+# ── Índice HNSW ───────────────────────────────────────────────────────────────
+
+def construir_indice(emb_model: SentenceTransformer, fragmentos: list[str]) -> faiss.IndexHNSWFlat:
+    """
+    Hiperparâmetros HNSW (análise completa no README):
+      M               – conexões por nó (↑RAM, ↑recall)
+      ef_construction – qualidade do grafo na construção (sem custo de RAM)
+      ef_search       – recall × latência na busca
+    """
+    print("Gerando embeddings do corpus...")
+    embs = emb_model.encode(
+        fragmentos, normalize_embeddings=True,
+        show_progress_bar=True, convert_to_numpy=True,
+    ).astype(np.float32)
+
+    index = faiss.IndexHNSWFlat(EMBEDDING_DIM, HNSW_M)
+    index.hnsw.efConstruction = HNSW_EF_CONSTRUCTION
+    index.hnsw.efSearch       = HNSW_EF_SEARCH
+    index.add(embs)
+    print(f"✓ Índice HNSW: {index.ntotal} vetores | M={HNSW_M}")
+    return index
+
+
+# ── HyDE ──────────────────────────────────────────────────────────────────────
+
+def gerar_documento_hipotetico(
+    query_coloquial: str,
+    tokenizer: AutoTokenizer,
+    pipe: hf_pipeline,
+) -> str:
+    """TinyLlama 1.1B transforma query coloquial em documento técnico hipotético."""
+    messages = [
+        {"role": "system", "content": SYSTEM_HYDE},
+        {"role": "user",   "content": f'Queixa do paciente: "{query_coloquial}"'},
+    ]
+    prompt = tokenizer.apply_chat_template(
+        messages, tokenize=False, add_generation_prompt=True
+    )
+    saida = pipe(
+        prompt,
+        max_new_tokens=300,
+        temperature=0.7,
+        do_sample=True,
+        return_full_text=False,
+        pad_token_id=tokenizer.eos_token_id,
+    )
+    return saida[0]["generated_text"].strip()
+
+
+# ── Retrieval ─────────────────────────────────────────────────────────────────
 
 def buscar_top_k(
     index: faiss.IndexHNSWFlat,
-    vetor_query: np.ndarray,
+    emb_model: SentenceTransformer,
+    texto: str,
     k: int = 10,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Busca os k vizinhos mais próximos. Normaliza para equivalência cosine."""
-    norm = np.linalg.norm(vetor_query) + 1e-10
-    vetor_2d = (vetor_query / norm).reshape(1, -1)
-    distancias, indices = index.search(vetor_2d, k)
-    return distancias[0], indices[0]
+    """Vetores normalizados → distância L2 equivale à similaridade de cosseno."""
+    vec = emb_model.encode(texto, normalize_embeddings=True).reshape(1, -1)
+    return index.search(vec, k)
 
 
-# ── Re-ranking (Cross-Encoder) ────────────────────────────────────────────────
+# ── Re-ranking ────────────────────────────────────────────────────────────────
 
 def reranquear(
-    cross_encoder: CrossEncoder,
-    query_original: str,
+    ce: CrossEncoder,
+    query: str,
     documentos: list[str],
     top_k: int = 3,
 ) -> list[tuple[float, str]]:
-    """Re-rankeia documentos com Cross-Encoder e retorna os top_k."""
-    pares  = [[query_original, doc] for doc in documentos]
-    scores = cross_encoder.predict(pares)
-    ranked = sorted(zip(scores, documentos), key=lambda x: x[0], reverse=True)
-    return ranked[:top_k]
+    scores = ce.predict([[query, d] for d in documentos])
+    return sorted(zip(scores, documentos), key=lambda x: x[0], reverse=True)[:top_k]
 
 
-# ── Pipeline Completo ─────────────────────────────────────────────────────────
+# ── Pipeline ──────────────────────────────────────────────────────────────────
 
 class PipelineRAG:
-    def __init__(self, openai_api_key: str):
-        self.client       = OpenAI(api_key=openai_api_key)
+    def __init__(self):
+        device = "cuda" if torch.cuda.is_available() else "cpu"
         self.titulos, self.fragmentos = carregar_corpus()
-        embeddings        = gerar_embeddings_corpus(self.client, self.fragmentos)
-        self.index        = construir_indice_hnsw(embeddings)
-        print("Carregando Cross-Encoder...")
-        self.cross_encoder = CrossEncoder(CROSS_ENCODER_MODEL)
-        print("✓ Pipeline RAG pronto!\n")
+        self.emb_model, self.tokenizer, self.llm_pipe, self.ce = carregar_modelos(device)
+        self.index = construir_indice(self.emb_model, self.fragmentos)
 
-    def query(
-        self,
-        query_usuario: str,
-        k_retrieval: int = 10,
-        k_final: int = 3,
-        verbose: bool = True,
-    ) -> dict:
+    def query(self, query_usuario: str, k_retrieval: int = 10, k_final: int = 3) -> dict:
         sep = "=" * 70
+        print(f"\n{sep}\nQUERY : {query_usuario}\n{sep}")
 
-        if verbose:
-            print(f"\n{sep}")
-            print(f"QUERY : {query_usuario}")
-            print(sep)
+        # Passo 2 – HyDE
+        print("\n[Passo 2] HyDE – TinyLlama gerando documento técnico...")
+        doc_hipo = gerar_documento_hipotetico(query_usuario, self.tokenizer, self.llm_pipe)
+        print(f"\nDocumento Hipotético:\n{doc_hipo}")
 
-        # Passo 2: HyDE
-        if verbose:
-            print("\n[Passo 2] Gerando Documento Hipotético (HyDE)...")
-        doc_hipo = gerar_documento_hipotetico(self.client, query_usuario)
-        if verbose:
-            print(f"\nDocumento Hipotético:\n{doc_hipo}")
-
-        # Vetorizar HyDE
-        hyde_vec = get_embedding(self.client, doc_hipo)
-
-        # Passo 3: Retrieval via HNSW
-        if verbose:
-            print(f"\n[Passo 3] Top-{k_retrieval} via Bi-Encoder + HNSW...")
-        dists, idxs = buscar_top_k(self.index, hyde_vec, k=k_retrieval)
+        # Passo 3 – Retrieval
+        print(f"\n[Passo 3] Top-{k_retrieval} via Bi-Encoder + HNSW...")
+        dists, idxs = buscar_top_k(self.index, self.emb_model, doc_hipo, k=k_retrieval)
+        dists, idxs = dists[0], idxs[0]
 
         candidatos = []
-        if verbose:
-            print(f"\n--- TOP-{k_retrieval} Candidatos (Funil Largo) ---")
+        print(f"\n--- TOP-{k_retrieval} (Funil Largo) ---")
         for rank, (d, i) in enumerate(zip(dists, idxs), 1):
             if i == -1:
                 continue
             doc, tit = self.fragmentos[i], self.titulos[i]
             candidatos.append(doc)
-            if verbose:
-                print(f"  {rank:02d}. [{tit}] dist={d:.4f}  {doc[:80]}...")
+            print(f"  {rank:02d}. [{tit}]  dist={d:.4f}")
 
-        # Passo 4: Re-ranking
-        if verbose:
-            print(f"\n[Passo 4] Re-ranking → Top-{k_final}...")
-        top_k_docs = reranquear(self.cross_encoder, query_usuario, candidatos, top_k=k_final)
+        # Passo 4 – Re-ranking
+        print(f"\n[Passo 4] Re-ranking Cross-Encoder → Top-{k_final}...")
+        top_k_docs = reranquear(self.ce, query_usuario, candidatos, top_k=k_final)
 
-        if verbose:
-            print(f"\n--- TOP-{k_final} Finais (contexto para o LLM) ---")
-            for rank, (score, doc) in enumerate(top_k_docs, 1):
-                idx_t = self.fragmentos.index(doc) if doc in self.fragmentos else -1
-                tit   = self.titulos[idx_t] if idx_t >= 0 else "?"
-                print(f"\n{'─'*70}")
-                print(f"#{rank} [{tit}]  CE score = {score:.4f}")
-                print(doc)
+        print(f"\n--- TOP-{k_final} Finais ---")
+        for rank, (score, doc) in enumerate(top_k_docs, 1):
+            idx_t = self.fragmentos.index(doc) if doc in self.fragmentos else -1
+            tit   = self.titulos[idx_t] if idx_t >= 0 else "?"
+            print(f"\n{'─'*70}")
+            print(f"#{rank} [{tit}]  CE score = {score:.4f}")
+            print(doc)
 
         return {
             "query"                : query_usuario,
@@ -210,19 +215,13 @@ class PipelineRAG:
 # ── Ponto de Entrada ──────────────────────────────────────────────────────────
 
 def main():
-    api_key = os.environ.get("OPENAI_API_KEY", "")
-    if not api_key:
-        print("❌ Defina a variável de ambiente OPENAI_API_KEY antes de executar.")
-        sys.exit(1)
-
-    pipeline = PipelineRAG(openai_api_key=api_key)
+    pipeline = PipelineRAG()
 
     queries = [
         "dor de cabeça latejante e luz incomodando",
         "meu coração tá batendo muito rápido e sinto falta de ar",
         "to sempre com sono, engordando e com muito frio mesmo no verão",
     ]
-
     for q in queries:
         pipeline.query(q)
         print()
