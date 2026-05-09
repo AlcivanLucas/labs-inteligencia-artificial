@@ -34,16 +34,22 @@ HNSW_M               = 16
 HNSW_EF_CONSTRUCTION = 200
 HNSW_EF_SEARCH       = 50
 
-CROSS_ENCODER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+CROSS_ENCODER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"  # multilingual PT-BR
 
 CORPUS_PATH = Path(__file__).parent / "corpus_medico.json"
 
-SYSTEM_HYDE = (
-    "Você é um médico especialista redator de manuais clínicos. "
-    "Gere um trecho técnico de manual médico (3–4 frases) que responderia "
-    "à queixa do paciente. Use terminologia clínica precisa e jargão médico. "
-    "Responda APENAS com o trecho do manual, sem explicações adicionais."
-)
+# Few-shot no user message: mostra o padrão exato ao TinyLlama antes de pedir a geração.
+# O modelo deve completar após "Trecho do manual:" — approach mais eficaz para modelos 1B.
+HYDE_FEW_SHOT_TEMPLATE = """\
+Veja o exemplo e replique o padrão para a nova queixa.
+
+EXEMPLO:
+Queixa: "dor no peito ao fazer esforço"
+Trecho do manual: A angina pectoris estável caracteriza-se por desconforto precordial opressivo, desencadeado pelo esforço físico e aliviado com repouso ou nitrato sublingual. Resulta de isquemia miocárdica transitória por estenose coronariana aterosclerótica ≥70%. O diagnóstico é confirmado por teste ergométrico e cinecoronariografia.
+
+NOVA QUEIXA:
+Queixa: "{query}"
+Trecho do manual:"""
 
 
 # ── Corpus ────────────────────────────────────────────────────────────────────
@@ -116,23 +122,28 @@ def gerar_documento_hipotetico(
     tokenizer: AutoTokenizer,
     pipe: hf_pipeline,
 ) -> str:
-    """TinyLlama 1.1B transforma query coloquial em documento técnico hipotético."""
+    """
+    HyDE via TinyLlama 1.1B com prompt few-shot.
+    O few-shot no user message ancora o modelo no padrão esperado antes de gerar.
+    """
     messages = [
-        {"role": "system", "content": SYSTEM_HYDE},
-        {"role": "user",   "content": f'Queixa do paciente: "{query_coloquial}"'},
+        {"role": "system", "content": "Você é um redator de manuais médicos clínicos."},
+        {"role": "user",   "content": HYDE_FEW_SHOT_TEMPLATE.format(query=query_coloquial)},
     ]
     prompt = tokenizer.apply_chat_template(
         messages, tokenize=False, add_generation_prompt=True
     )
     saida = pipe(
         prompt,
-        max_new_tokens=300,
-        temperature=0.7,
+        max_new_tokens=150,   # mais curto = menos desvio do tema
+        temperature=0.4,      # menos criativo = mais técnico e focado
         do_sample=True,
         return_full_text=False,
         pad_token_id=tokenizer.eos_token_id,
     )
-    return saida[0]["generated_text"].strip()
+    texto = saida[0]["generated_text"].strip()
+    # Corta na primeira linha em branco para evitar continuações longas
+    return texto.split("\n\n")[0].strip()
 
 
 # ── Retrieval ─────────────────────────────────────────────────────────────────
