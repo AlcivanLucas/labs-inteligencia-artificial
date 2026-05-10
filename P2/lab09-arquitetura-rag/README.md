@@ -1,7 +1,9 @@
 # LAB09 – Arquitetura RAG Avançada (HNSW + HyDE + Cross-Encoders)
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1kWKY2FM2rAM13x7HbNkPFCbBkFmsABWl?usp=sharing)
+
 > **Disciplina:** P209 – Arquitetura de Sistemas de IA
-> **Autor:** AlcivanLucas
+
 
 ---
 
@@ -132,6 +134,5 @@ Para a query `"dor de cabeça latejante e luz incomodando"`:
 
 ## Declaração de Uso de IA
 
-> Partes deste laboratório foram geradas/complementadas com IA, revisadas e validadas por **AlcivanLucas**.
 
-Os fragmentos do corpus médico foram gerados com auxílio de IA generativa e revisados para garantir precisão terminológica. A arquitetura do pipeline, os comentários analíticos e a estrutura do código foram elaborados com entendimento crítico de cada componente.
+Os fragmentos do corpus médico foram gerados com auxílio de IA generativa e revisados para garantir precisão terminológica, como eu não tenho muito dominio sobre o linguajar desse dominio usei o gemini para me ajudar. A arquitetura do pipeline, os comentários analíticos e a estrutura do código foram elaborados com entendimento crítico de cada componente.
