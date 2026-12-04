@@ -1,0 +1,11 @@
+Laboratório 08 - P2 .md
+.env
+__pycache__/
+*.pyc
+*.pyo
+dpo_output/
+*.egg-info/
+dist/
+build/
+.DS_Store
+Thumbs.db
