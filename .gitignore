@@ -1,0 +1,41 @@
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Segredos
+.env
+*.key
+secrets.json
+openai_key.txt
+
+# Modelos, checkpoints e saídas de treino (grandes demais para o Git)
+*.bin
+*.pt
+*.pth
+*.safetensors
+checkpoints/
+lora_adapter/
+dpo_output/
+results/
+wandb/
+logs/
+*.log
+faiss_index/
+*.index
+
+# IDEs e sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
