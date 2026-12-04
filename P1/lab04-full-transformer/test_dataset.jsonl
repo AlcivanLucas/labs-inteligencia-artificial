@@ -1,0 +1,6 @@
+{"instruction": "O que faz o comando `pip install`?", "response": "Ele instala pacotes Python do repositório PyPI."}
+{"instruction": "Como limpar uma lista?", "response": "Use `lista.clear()`."}
+{"instruction": "Como remover uma coluna de um DataFrame?", "response": "Use `df.drop(columns=['coluna'], inplace=True)`."}
+{"instruction": "Como adicionar uma nova coluna a um DataFrame?", "response": "Use `df['nova_coluna'] = valores`."}
+{"instruction": "Como resetar o index de um DataFrame?", "response": "Use `df.reset_index(drop=True)`."}
+{"instruction": "Como carregar um arquivo CSV no Pandas?", "response": "Utilize `pd.read_csv('arquivo.csv')`."}
